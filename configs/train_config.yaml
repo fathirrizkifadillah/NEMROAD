@@ -1,0 +1,74 @@
+# NEMROAD — Phase 3 Controlled Multi-Experiment YOLO Training Configuration
+# Dataset: Multi-Country RDD2022 (India + China_MotorBike + Czech), 4 official classes
+
+experiment:
+  project_name: NEMROAD
+  seed: 42
+  deterministic: true
+
+data:
+  yaml: configs/data.yaml
+
+# Controlled 2-variant ablation for Google Colab T4/L4 GPU:
+variants:
+  exp_a_yolo11n_640:
+    name: nemroad_expA_yolo11n_640
+    weights: yolo11n.pt
+    imgsz: 640
+    batch: 16
+    epochs: 60
+    patience: 15
+    description: "Lightweight baseline optimized for fast CPU/ONNX inference in Phase 6"
+
+  exp_b_yolo11s_736:
+    name: nemroad_expB_yolo11s_736
+    weights: yolo11s.pt
+    imgsz: 736
+    batch: 16
+    epochs: 60
+    patience: 15
+    description: "Higher-capacity comparison at native 736px (no downscale vs 720px India images)"
+
+shared_training:
+  optimizer: auto
+  lr0: 0.001
+  lrf: 0.01
+  momentum: 0.937
+  weight_decay: 0.0005
+  warmup_epochs: 3.0
+  cos_lr: true
+  close_mosaic: 10
+  workers: 2
+  amp: true
+  plots: true
+  save: true
+  save_period: 10
+
+augmentation:
+  # Domain-grounded augmentations for road surface imagery:
+  # - fliplr=0.5 preserves crack & pothole semantics
+  # - flipud=0.0 MUST be disabled (damage sits on lower road surface y_center ~0.55-0.95)
+  # - degrees=0.0 MUST be disabled (rotation conflates D00 Longitudinal vs D10 Transverse)
+  hsv_h: 0.015
+  hsv_s: 0.5
+  hsv_v: 0.35
+  degrees: 0.0
+  translate: 0.1
+  scale: 0.4
+  shear: 0.0
+  perspective: 0.0
+  flipud: 0.0
+  fliplr: 0.5
+  mosaic: 0.8
+  mixup: 0.0
+  erasing: 0.1
+
+smoke_test:
+  name: nemroad_smoke_verification_not_production
+  weights: yolo11n.pt
+  epochs: 1
+  imgsz: 320
+  batch: 4
+  fraction: 0.02
+  workers: 0
+  amp: false

@@ -1,0 +1,93 @@
+{
+  "project": "NEMROAD",
+  "generated_at_utc": "2026-11-29T13:09:38.957726+00:00",
+  "india_summary": [
+    {
+      "Metric": "Training images",
+      "Value": 7706
+    },
+    {
+      "Metric": "Training XML files",
+      "Value": 7706
+    },
+    {
+      "Metric": "Test images (without XML)",
+      "Value": 1959
+    },
+    {
+      "Metric": "Invalid XML files",
+      "Value": 0
+    },
+    {
+      "Metric": "Corrupt training images",
+      "Value": 0
+    },
+    {
+      "Metric": "Total annotated objects",
+      "Value": 8203
+    },
+    {
+      "Metric": "Valid bounding boxes",
+      "Value": 8203
+    },
+    {
+      "Metric": "Empty XML files",
+      "Value": 3921
+    }
+  ],
+  "multicountry_inventory": [
+    {
+      "Country": "India",
+      "Train_Images": 7706,
+      "Test_Images_NoGT": 1959,
+      "Official_Only_Images": 2729,
+      "Mixed_Images": 494,
+      "Extra_Only_Images": 562,
+      "Empty_Images": 3921,
+      "Corrupt_Images": 0,
+      "Invalid_BBoxes": 0,
+      "OfficialOnly_D00": 1419,
+      "OfficialOnly_D10": 63,
+      "OfficialOnly_D20": 1635,
+      "OfficialOnly_D40": 2956,
+      "OfficialOnly_Total_Boxes": 6073
+    },
+    {
+      "Country": "China_MotorBike",
+      "Train_Images": 1977,
+      "Test_Images_NoGT": 500,
+      "Official_Only_Images": 1754,
+      "Mixed_Images": 180,
+      "Extra_Only_Images": 43,
+      "Empty_Images": 0,
+      "Corrupt_Images": 0,
+      "Invalid_BBoxes": 0,
+      "OfficialOnly_D00": 2394,
+      "OfficialOnly_D10": 934,
+      "OfficialOnly_D20": 488,
+      "OfficialOnly_D40": 107,
+      "OfficialOnly_Total_Boxes": 3923
+    },
+    {
+      "Country": "Czech",
+      "Train_Images": 2829,
+      "Test_Images_NoGT": 709,
+      "Official_Only_Images": 1072,
+      "Mixed_Images": 0,
+      "Extra_Only_Images": 0,
+      "Empty_Images": 1757,
+      "Corrupt_Images": 0,
+      "Invalid_BBoxes": 0,
+      "OfficialOnly_D00": 988,
+      "OfficialOnly_D10": 399,
+      "OfficialOnly_D20": 161,
+      "OfficialOnly_D40": 197,
+      "OfficialOnly_Total_Boxes": 1745
+    }
+  ],
+  "d10_gain": {
+    "india_only_official_d10": 63,
+    "multicountry_official_d10": 1396,
+    "multiplier": 22.16
+  }
+}

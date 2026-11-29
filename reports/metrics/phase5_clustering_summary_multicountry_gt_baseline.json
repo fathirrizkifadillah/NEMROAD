@@ -1,0 +1,174 @@
+{
+  "project": "NEMROAD",
+  "generated_at_utc": "2026-11-29T13:14:00.900353+00:00",
+  "source_tag": "multicountry_gt_baseline",
+  "input_csv": "C:\\Users\\FATHIR\\.gemini\\antigravity\\scratch\\NEMROAD\\data\\interim\\yolo_ground_truth_boxes.csv",
+  "n_images_clustered": 5555,
+  "feature_columns": [
+    "total_objects",
+    "class_diversity",
+    "prop_D00",
+    "prop_D10",
+    "prop_D20",
+    "prop_D40",
+    "mean_bbox_area_pct",
+    "total_damage_area_pct",
+    "mean_aspect_ratio"
+  ],
+  "selected_preprocessing": "raw_standard",
+  "selected_k": 6,
+  "selection_note": "Selected k=6 (raw_standard, Silhouette=0.4569, DB=0.9418)",
+  "selected_kmeans_metrics": {
+    "preprocessing": "raw_standard",
+    "k": 6,
+    "inertia": 15918.12,
+    "silhouette_score": 0.4569,
+    "calinski_harabasz": 2375.82,
+    "davies_bouldin": 0.9418
+  },
+  "seed_stability_ari": {
+    "n_seeds": 10,
+    "mean_pairwise_ari": 1.0,
+    "min_pairwise_ari": 1.0,
+    "std_pairwise_ari": 0.0
+  },
+  "preprocessing_ablation_mean_sil_k4_6": {
+    "log1p_standard": 0.3783,
+    "raw_standard": 0.4232
+  },
+  "dbscan_comparison": [
+    {
+      "eps": 0.8,
+      "min_samples": 10,
+      "n_clusters": 24,
+      "noise_ratio": 0.058,
+      "silhouette_non_noise": 0.3301
+    },
+    {
+      "eps": 1.2,
+      "min_samples": 10,
+      "n_clusters": 8,
+      "noise_ratio": 0.0117,
+      "silhouette_non_noise": 0.3662
+    },
+    {
+      "eps": 1.6,
+      "min_samples": 10,
+      "n_clusters": 6,
+      "noise_ratio": 0.0043,
+      "silhouette_non_noise": 0.423
+    },
+    {
+      "eps": 2.0,
+      "min_samples": 10,
+      "n_clusters": 3,
+      "noise_ratio": 0.0007,
+      "silhouette_non_noise": 0.3053
+    }
+  ],
+  "pca_explained_variance_ratio": [
+    0.2512,
+    0.2264
+  ],
+  "pca_cumulative_variance_2d": 0.4776,
+  "cluster_profiles": [
+    {
+      "cluster_id": 0,
+      "n_images": 753,
+      "share_pct": 13.56,
+      "total_objects": 1.162,
+      "class_diversity": 1.0,
+      "prop_D00": 0.0,
+      "prop_D10": 0.0,
+      "prop_D20": 1.0,
+      "prop_D40": 0.0,
+      "mean_bbox_area_pct": 11.4603,
+      "total_damage_area_pct": 12.526,
+      "mean_aspect_ratio": 2.1133,
+      "empirical_profile": "Dominan D20 (100%) | objek sedikit | area luas"
+    },
+    {
+      "cluster_id": 1,
+      "n_images": 1540,
+      "share_pct": 27.72,
+      "total_objects": 3.4338,
+      "class_diversity": 2.1617,
+      "prop_D00": 0.3647,
+      "prop_D10": 0.1065,
+      "prop_D20": 0.2475,
+      "prop_D40": 0.2812,
+      "mean_bbox_area_pct": 5.1352,
+      "total_damage_area_pct": 15.598,
+      "mean_aspect_ratio": 1.8814,
+      "empirical_profile": "Campuran D00/D40 | multi-objek | area luas"
+    },
+    {
+      "cluster_id": 2,
+      "n_images": 1626,
+      "share_pct": 29.27,
+      "total_objects": 1.5744,
+      "class_diversity": 1.0,
+      "prop_D00": 1.0,
+      "prop_D10": 0.0,
+      "prop_D20": 0.0,
+      "prop_D40": 0.0,
+      "mean_bbox_area_pct": 5.1091,
+      "total_damage_area_pct": 8.0879,
+      "mean_aspect_ratio": 0.6801,
+      "empirical_profile": "Dominan D00 (100%) | objek sedikit | area sedang"
+    },
+    {
+      "cluster_id": 3,
+      "n_images": 579,
+      "share_pct": 10.42,
+      "total_objects": 1.7599,
+      "class_diversity": 1.3472,
+      "prop_D00": 0.122,
+      "prop_D10": 0.8527,
+      "prop_D20": 0.0176,
+      "prop_D40": 0.0078,
+      "mean_bbox_area_pct": 6.0972,
+      "total_damage_area_pct": 9.1694,
+      "mean_aspect_ratio": 6.1582,
+      "empirical_profile": "Dominan D10 (85%) | objek sedikit | area sedang"
+    },
+    {
+      "cluster_id": 4,
+      "n_images": 262,
+      "share_pct": 4.72,
+      "total_objects": 1.7405,
+      "class_diversity": 1.2824,
+      "prop_D00": 0.2985,
+      "prop_D10": 0.0134,
+      "prop_D20": 0.6767,
+      "prop_D40": 0.0115,
+      "mean_bbox_area_pct": 38.1185,
+      "total_damage_area_pct": 55.3589,
+      "mean_aspect_ratio": 1.3619,
+      "empirical_profile": "Campuran D20/D00 | objek sedikit | area luas"
+    },
+    {
+      "cluster_id": 5,
+      "n_images": 795,
+      "share_pct": 14.31,
+      "total_objects": 1.9409,
+      "class_diversity": 1.0,
+      "prop_D00": 0.0,
+      "prop_D10": 0.0,
+      "prop_D20": 0.0,
+      "prop_D40": 1.0,
+      "mean_bbox_area_pct": 3.456,
+      "total_damage_area_pct": 5.6842,
+      "mean_aspect_ratio": 1.8543,
+      "empirical_profile": "Dominan D40 (100%) | objek sedikit | area sedang"
+    }
+  ],
+  "zero_detection_contract_verified": {
+    "status": "no_damage",
+    "cluster_id": null,
+    "cluster_label": "No Damage Detected",
+    "pca_coords": null
+  },
+  "saved_pipeline": "C:\\Users\\FATHIR\\.gemini\\antigravity\\scratch\\NEMROAD\\models\\checkpoints\\kmeans_pipeline_multicountry_gt_baseline.joblib",
+  "interpretation_disclaimer": "Cluster merepresentasikan pengelompokan kemiripan karakteristik fitur kerusakan (jumlah objek, proporsi kelas, luas area, rasio aspek), BUKAN tingkat keparahan teknis."
+}

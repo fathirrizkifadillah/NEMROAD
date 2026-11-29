@@ -1,0 +1,15 @@
+preprocessing,k,inertia,silhouette_score,calinski_harabasz,davies_bouldin
+raw_standard,2,40757.37,0.2385,1258.58,1.9593
+raw_standard,3,32338.57,0.3065,1515.66,1.3888
+raw_standard,4,24771.89,0.3783,1884.05,1.1568
+raw_standard,5,19304.34,0.4344,2205.89,1.0254
+raw_standard,6,15918.12,0.4569,2375.82,0.9418
+raw_standard,7,14192.47,0.4682,2332.6,1.0818
+raw_standard,8,12682.16,0.4639,2331.44,1.0586
+log1p_standard,2,39593.63,0.2265,1458.79,1.817
+log1p_standard,3,31145.72,0.2892,1680.03,1.4206
+log1p_standard,4,23998.5,0.3561,2004.39,1.2365
+log1p_standard,5,18314.04,0.3992,2400.2,1.0308
+log1p_standard,6,15936.95,0.3797,2371.7,1.0069
+log1p_standard,7,14090.7,0.3908,2356.13,1.114
+log1p_standard,8,12719.12,0.3851,2322.37,1.144

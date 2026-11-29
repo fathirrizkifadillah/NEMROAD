@@ -1,0 +1,56 @@
+# ==============================================================================
+# NEMROAD — Root .gitignore (ML Pipeline, Notebooks, Next.js Frontend, FastAPI)
+# ==============================================================================
+
+# --- Environment & Secrets (simpan kunci sensitif di .env, commit hanya .env.example) ---
+.env
+.env.*
+!.env.example
+
+# --- Dataset Mentah & Olahan (~2.5 GB, reproduksi via src/preprocessing/) ---
+data/
+
+# --- Artefak Training Lokal Sementara & Eksperimen Redundan ---
+models/_smoke_backup/
+models/results/
+models/checkpoints/*.pt
+models/checkpoints/*.onnx
+models/export_phase6/nemroad_exp*.onnx
+yolo*.pt
+runs/
+
+# --- File Unduhan / Sementara ---
+*.downloading
+*.tmp
+*.log
+
+# --- Python & Jupyter ---
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# --- Node / Next.js (lihat juga frontend/.gitignore) ---
+node_modules/
+.next/
+
+# --- Database Lokal (persiapan Phase 6 Backend) ---
+*.db
+*.sqlite
+*.sqlite3
+
+# --- OS & IDE ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/

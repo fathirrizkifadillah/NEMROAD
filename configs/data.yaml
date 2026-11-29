@@ -1,0 +1,10 @@
+path: C:\CODING\NEMROAD\data\processed\yolo_nemroad_multicountry
+train: images/train
+val: images/val
+test: images/test
+nc: 4
+names:
+  0: D00
+  1: D10
+  2: D20
+  3: D40

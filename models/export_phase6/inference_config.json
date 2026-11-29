@@ -1,0 +1,16 @@
+{
+  "project": "NEMROAD",
+  "mode": "full",
+  "weights": "best.pt",
+  "onnx": "best.onnx",
+  "imgsz": 640,
+  "conf_threshold": 0.25,
+  "iou_threshold": 0.5,
+  "class_names": {
+    "0": "D00",
+    "1": "D10",
+    "2": "D20",
+    "3": "D40"
+  },
+  "zero_detection_cluster_label": "No Damage Detected"
+}

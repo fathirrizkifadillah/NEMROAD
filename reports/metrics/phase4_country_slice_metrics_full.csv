@@ -1,0 +1,4 @@
+Country,Images,GT_Boxes,TP,FP,FN,Precision,Recall,Neg_FP_Rate
+China_MotorBike,262,581,516,114,65,0.819,0.8881,0.0
+Czech,425,243,99,130,144,0.4323,0.4074,0.2121
+India,998,910,375,297,535,0.558,0.4121,0.148

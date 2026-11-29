@@ -1,0 +1,7 @@
+cluster_id,n_images,share_pct,total_objects,class_diversity,prop_D00,prop_D10,prop_D20,prop_D40,mean_bbox_area_pct,total_damage_area_pct,mean_aspect_ratio,empirical_profile
+0,753,13.56,1.162,1.0,0.0,0.0,1.0,0.0,11.4603,12.526,2.1133,Dominan D20 (100%) | objek sedikit | area luas
+1,1540,27.72,3.4338,2.1617,0.3647,0.1065,0.2475,0.2812,5.1352,15.598,1.8814,Campuran D00/D40 | multi-objek | area luas
+2,1626,29.27,1.5744,1.0,1.0,0.0,0.0,0.0,5.1091,8.0879,0.6801,Dominan D00 (100%) | objek sedikit | area sedang
+3,579,10.42,1.7599,1.3472,0.122,0.8527,0.0176,0.0078,6.0972,9.1694,6.1582,Dominan D10 (85%) | objek sedikit | area sedang
+4,262,4.72,1.7405,1.2824,0.2985,0.0134,0.6767,0.0115,38.1185,55.3589,1.3619,Campuran D20/D00 | objek sedikit | area luas
+5,795,14.31,1.9409,1.0,0.0,0.0,0.0,1.0,3.456,5.6842,1.8543,Dominan D40 (100%) | objek sedikit | area sedang

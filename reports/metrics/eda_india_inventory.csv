@@ -1,0 +1,9 @@
+Metric,Value
+Training images,7706
+Training XML files,7706
+Test images (without XML),1959
+Invalid XML files,0
+Corrupt training images,0
+Total annotated objects,8203
+Valid bounding boxes,8203
+Empty XML files,3921

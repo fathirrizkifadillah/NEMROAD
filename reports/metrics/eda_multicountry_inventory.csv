@@ -1,0 +1,4 @@
+Country,Train_Images,Test_Images_NoGT,Official_Only,Empty,Mixed,Extra_Only,Corrupt,Invalid_BBoxes,D00,D10,D20,D40,Official_Boxes
+India,7706,1959,2729,3921,494,562,0,0,1419,63,1635,2956,6073
+China_MotorBike,1977,500,1754,0,180,43,0,0,2394,934,488,107,3923
+Czech,2829,709,1072,1757,0,0,0,0,988,399,161,197,1745

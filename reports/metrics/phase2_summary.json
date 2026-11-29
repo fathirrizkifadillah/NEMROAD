@@ -1,0 +1,99 @@
+{
+  "project": "NEMROAD",
+  "generated_at_utc": "2026-11-29T13:12:37.584801+00:00",
+  "countries": [
+    "India",
+    "China_MotorBike",
+    "Czech"
+  ],
+  "random_seed": 42,
+  "train_negative_target_ratio": 0.15,
+  "raw_total_xml": 12512,
+  "raw_corrupt_images": 0,
+  "raw_missing_images": 0,
+  "raw_invalid_boxes": 0,
+  "kept_total_before_train_neg_subsampling": 11233,
+  "active_total_in_yolo": 7944,
+  "train_neg_subsampled_out": 3289,
+  "quarantined_total_images": 1279,
+  "kept_exact_md5_duplicate_groups": 0,
+  "active_official_boxes": 11741,
+  "validation": {
+    "splits": {
+      "train": {
+        "images": 4574,
+        "labels": 4574,
+        "annotated_images": 3888,
+        "empty_label_files": 686,
+        "negative_ratio_pct": 15.0,
+        "total_boxes": 8254,
+        "class_counts": {
+          "D00": 3373,
+          "D10": 981,
+          "D20": 1623,
+          "D40": 2277
+        },
+        "country_counts": {
+          "India": 2384,
+          "China_MotorBike": 1228,
+          "Czech": 962
+        },
+        "invalid_lines": 0,
+        "count_mismatches": 0
+      },
+      "val": {
+        "images": 1685,
+        "labels": 1685,
+        "annotated_images": 834,
+        "empty_label_files": 851,
+        "negative_ratio_pct": 50.5,
+        "total_boxes": 1753,
+        "class_counts": {
+          "D00": 720,
+          "D10": 207,
+          "D20": 327,
+          "D40": 499
+        },
+        "country_counts": {
+          "India": 997,
+          "Czech": 424,
+          "China_MotorBike": 264
+        },
+        "invalid_lines": 0,
+        "count_mismatches": 0
+      },
+      "test": {
+        "images": 1685,
+        "labels": 1685,
+        "annotated_images": 833,
+        "empty_label_files": 852,
+        "negative_ratio_pct": 50.56,
+        "total_boxes": 1734,
+        "class_counts": {
+          "D00": 708,
+          "D10": 208,
+          "D20": 334,
+          "D40": 484
+        },
+        "country_counts": {
+          "India": 998,
+          "Czech": 425,
+          "China_MotorBike": 262
+        },
+        "invalid_lines": 0,
+        "count_mismatches": 0
+      }
+    },
+    "errors": [],
+    "leakage_checks": {
+      "stem_overlap_train_val": 0,
+      "stem_overlap_train_test": 0,
+      "stem_overlap_val_test": 0,
+      "md5_overlap_train_val": 0,
+      "md5_overlap_train_test": 0,
+      "md5_overlap_val_test": 0
+    },
+    "passed": true
+  },
+  "data_yaml": "C:\\Users\\FATHIR\\.gemini\\antigravity\\scratch\\NEMROAD\\configs\\data.yaml"
+}
