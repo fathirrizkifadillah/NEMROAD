@@ -1,0 +1,3 @@
+Variant,Weights,ImgSz,Val_Precision,Val_Recall,Val_mAP50,Val_mAP50_95,CPU_PyTorch_ms,CPU_ONNX_ms,Checkpoint,ONNX,SaveDir
+v2_expB_yolo11s_640,yolo11s.pt,640,0.6556,0.5304,0.5911,0.32,281.0,298.8,/content/NEMROAD/models/checkpoints/v2_expB_yolo11s_640_best.pt,/content/NEMROAD/models/export_phase6_v2/v2_expB_yolo11s_640.onnx,/content/NEMROAD/models/results/v2_expB_yolo11s_640
+v2_expA_yolo11n_640_ft,best_v1.pt -> yolo11n.pt,640,0.5964,0.475,0.5351,0.2798,136.4,191.0,/content/NEMROAD/models/checkpoints/v2_expA_yolo11n_640_ft_best.pt,/content/NEMROAD/models/export_phase6_v2/v2_expA_yolo11n_640_ft.onnx,/content/NEMROAD/models/results/v2_expA_yolo11n_640_ft

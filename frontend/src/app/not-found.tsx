@@ -26,14 +26,14 @@ export default function NotFound() {
         </EmptyHeader>
         <EmptyContent className="flex-row justify-center gap-2">
           <Button render={<Link href="/" />} nativeButton={false}>
-            Kembali ke Overview
+            Beranda Sederhana
           </Button>
           <Button
             variant="outline"
-            render={<Link href="/detect" />}
+            render={<Link href="/advance" />}
             nativeButton={false}
           >
-            Deteksi Gambar
+            Mode Lanjutan
           </Button>
         </EmptyContent>
       </Empty>

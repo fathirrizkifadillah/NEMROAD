@@ -8,18 +8,13 @@ import {
   FilterX,
   History as HistoryIcon,
   Search,
+  Trash2,
   Upload,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Empty,
   EmptyContent,
@@ -45,9 +40,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { fetchAnalyses } from "@/lib/api/nemroad";
+import {
+  checkBackendHealth,
+  deleteAnalysisById,
+  fetchAnalyses,
+} from "@/lib/api/nemroad";
 import { DAMAGE_CLASSES, DAMAGE_CLASS_LIST } from "@/lib/nemroad-constants";
-import type { AnalysisRecord, DamageClassCode } from "@/types/nemroad";
+import type {
+  AnalysisRecord,
+  BackendHealthStatus,
+  DamageClassCode,
+} from "@/types/nemroad";
 
 const CLASS_FILTER_ITEMS = [
   { value: "all", label: "Semua Kelas" },
@@ -69,9 +72,13 @@ const STATUS_FILTER_ITEMS = [
 export function HistoryView() {
   const [analyses, setAnalyses] = React.useState<AnalysisRecord[]>([]);
   const [fromBackend, setFromBackend] = React.useState(false);
+  const [health, setHealth] = React.useState<BackendHealthStatus | null>(null);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [classFilter, setClassFilter] = React.useState("all");
   const [statusFilter, setStatusFilter] = React.useState("all");
+  const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(
+    null
+  );
 
   React.useEffect(() => {
     const controller = new AbortController();
@@ -81,8 +88,30 @@ export function HistoryView() {
         setFromBackend(res.fromBackend);
       })
       .catch(() => {});
+
+    checkBackendHealth(controller.signal)
+      .then((status) => {
+        if (!controller.signal.aborted) {
+          setHealth(status);
+        }
+      })
+      .catch(() => {});
+
     return () => controller.abort();
   }, []);
+
+  const storageBadgeText = React.useMemo(() => {
+    if (!fromBackend && !health?.connected) {
+      return "Riwayat Sesi Browser";
+    }
+    if (health?.databaseDialect === "postgresql") {
+      return "Riwayat PostgreSQL";
+    }
+    if (health?.databaseDialect === "sqlite") {
+      return "Riwayat SQLite Lokal";
+    }
+    return fromBackend ? "Riwayat Database Backend" : "Riwayat Sesi Browser";
+  }, [fromBackend, health]);
 
   const filtered = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -124,65 +153,74 @@ export function HistoryView() {
     setStatusFilter("all");
   };
 
+  const handleDeleteRecord = async (id: string, filename: string) => {
+    try {
+      await deleteAnalysisById(id);
+      setAnalyses((prev) => prev.filter((item) => item.id !== id));
+      setConfirmDeleteId(null);
+      toast.success(`Rekaman "${filename}" dihapus.`);
+    } catch {
+      toast.error("Gagal menghapus rekaman analisis.");
+    }
+  };
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {/* Header Band */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-border/80 pb-4 sm:flex-row sm:items-end">
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-balance text-foreground">
               Riwayat Analisis
             </h1>
-            <Badge variant={fromBackend ? "default" : "secondary"}>
-              {fromBackend
-                ? "Riwayat PostgreSQL"
-                : "Riwayat Sesi Browser"}
+            <Badge
+              variant="outline"
+              className="gap-1.5 font-mono text-[11px]"
+            >
+              <span
+                className={`size-1.5 rounded-full ${
+                  fromBackend || health?.connected
+                    ? "bg-emerald-600"
+                    : "bg-amber-600"
+                }`}
+              />
+              {storageBadgeText}
             </Badge>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Daftar seluruh gambar yang telah dianalisis, lengkap dengan komposisi kerusakan dan penetapan cluster.
+          <p className="text-sm text-pretty text-muted-foreground">
+            Rekaman foto permukaan jalan beserta komposisi kelas kerusakan dan pemetaan cluster.
           </p>
         </div>
 
-        <Button render={<Link href="/detect" />} nativeButton={false}>
+        <Button
+          render={<Link href="/advance/detect" />}
+          nativeButton={false}
+          className="transition-transform duration-150 ease-out active:scale-[0.98]"
+        >
           Analisis Gambar Baru
         </Button>
       </div>
 
-      {/* Filter Bar */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Filter & Pencarian</CardTitle>
-          <CardDescription>
-            Menampilkan{" "}
-            <span className="font-mono font-medium text-foreground tabular-nums">
-              {filtered.length}
-            </span>{" "}
-            dari{" "}
-            <span className="font-mono font-medium text-foreground tabular-nums">
-              {analyses.length}
-            </span>{" "}
-            rekaman analisis.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 md:flex-row md:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari nama file, ID analisis, atau label cluster..."
-              className="pl-8"
-            />
-          </div>
+      {/* Unified Hairline Filter & Records Container */}
+      <section className="overflow-hidden rounded-lg border bg-card">
+        <div className="flex flex-col gap-3 border-b px-5 py-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-1 flex-wrap items-center gap-2.5">
+            <div className="relative min-w-[220px] flex-1 max-w-md">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari nama file, ID, atau label cluster..."
+                className="pl-8"
+              />
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2">
             <Select
               items={CLASS_FILTER_ITEMS}
               value={classFilter}
               onValueChange={(v) => setClassFilter(v ?? "all")}
             >
-              <SelectTrigger className="w-[190px]">
+              <SelectTrigger className="w-[180px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -201,7 +239,7 @@ export function HistoryView() {
               value={statusFilter}
               onValueChange={(v) => setStatusFilter(v ?? "all")}
             >
-              <SelectTrigger className="w-[190px]">
+              <SelectTrigger className="w-[180px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -222,70 +260,88 @@ export function HistoryView() {
               </Button>
             )}
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Records Table or Empty State */}
-      {filtered.length === 0 ? (
-        <Empty className="border bg-card py-14">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <HistoryIcon />
-            </EmptyMedia>
-            <EmptyTitle>
-              {analyses.length === 0
-                ? "Belum Ada Riwayat Analisis"
-                : "Tidak Ada Hasil yang Cocok"}
-            </EmptyTitle>
-            <EmptyDescription>
-              {analyses.length === 0
-                ? "Unggah foto jalan atau tangkap gambar langsung lewat kamera di halaman Deteksi AI untuk mulai mencatat riwayat."
-                : "Coba ubah kata kunci pencarian atau setel ulang filter kelas & status."}
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            {analyses.length === 0 ? (
-              <Button render={<Link href="/detect" />} nativeButton={false}>
-                Mulai Deteksi Gambar
-              </Button>
-            ) : (
-              <Button variant="outline" onClick={resetFilters}>
-                Setel Ulang Filter
-              </Button>
-            )}
-          </EmptyContent>
-        </Empty>
-      ) : (
-        <Card>
-          <CardContent className="pt-6">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Gambar</TableHead>
-                  <TableHead>Sumber</TableHead>
-                  <TableHead>Resolusi</TableHead>
-                  <TableHead className="text-right">Deteksi</TableHead>
-                  <TableHead>Kelas Ditemukan</TableHead>
-                  <TableHead>Cluster</TableHead>
-                  <TableHead>Asal Mesin</TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((item) => (
+          <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+            {filtered.length} / {analyses.length} rekaman
+          </span>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="py-14">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <HistoryIcon />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {analyses.length === 0
+                    ? "Belum Ada Riwayat Analisis"
+                    : "Tidak Ada Hasil yang Cocok"}
+                </EmptyTitle>
+                <EmptyDescription className="text-pretty">
+                  {analyses.length === 0
+                    ? "Unggah foto jalan atau tangkap gambar langsung lewat kamera di halaman Deteksi AI untuk mulai mencatat riwayat."
+                    : "Coba ubah kata kunci pencarian atau setel ulang filter kelas & status."}
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                {analyses.length === 0 ? (
+                  <Button
+                    render={<Link href="/advance/detect" />}
+                    nativeButton={false}
+                    className="transition-transform duration-150 ease-out active:scale-[0.98]"
+                  >
+                    Mulai Deteksi Gambar
+                  </Button>
+                ) : (
+                  <Button variant="outline" onClick={resetFilters}>
+                    Setel Ulang Filter
+                  </Button>
+                )}
+              </EmptyContent>
+            </Empty>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/25 hover:bg-muted/25">
+                <TableHead className="pl-5">Gambar</TableHead>
+                <TableHead>Sumber</TableHead>
+                <TableHead>Resolusi</TableHead>
+                <TableHead className="text-right">Deteksi</TableHead>
+                <TableHead>Kelas Ditemukan</TableHead>
+                <TableHead>Cluster</TableHead>
+                <TableHead>Asal Mesin</TableHead>
+                <TableHead className="pr-5 text-right">Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((item) => {
+                const isConfirming = confirmDeleteId === item.id;
+                return (
                   <TableRow key={item.id}>
-                    <TableCell className="max-w-[220px]">
-                      <div className="flex flex-col">
-                        <span className="truncate font-medium">
-                          {item.filename}
-                        </span>
-                        <span className="font-mono text-xs text-muted-foreground">
-                          {new Date(item.createdAt).toLocaleString("id-ID")}
-                        </span>
+                    <TableCell className="max-w-[240px] pl-5">
+                      <div className="flex items-center gap-3">
+                        {item.imageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={item.imageUrl}
+                            alt={item.filename}
+                            className="size-9 shrink-0 rounded border object-cover bg-muted"
+                          />
+                        ) : null}
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate font-mono text-xs font-semibold text-foreground">
+                            {item.filename}
+                          </span>
+                          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                            {new Date(item.createdAt).toLocaleString("id-ID")}
+                          </span>
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="gap-1">
+                      <Badge variant="outline" className="gap-1 font-normal">
                         {item.source === "camera" ? (
                           <Camera className="size-3" />
                         ) : (
@@ -297,7 +353,7 @@ export function HistoryView() {
                     <TableCell className="font-mono text-xs tabular-nums">
                       {item.imageWidth}×{item.imageHeight}
                     </TableCell>
-                    <TableCell className="text-right font-mono font-medium tabular-nums">
+                    <TableCell className="text-right font-mono text-xs font-semibold tabular-nums">
                       {item.detections.length}
                     </TableCell>
                     <TableCell>
@@ -328,7 +384,7 @@ export function HistoryView() {
                             ? "secondary"
                             : "outline"
                         }
-                        className="max-w-full truncate"
+                        className="max-w-full truncate font-mono text-[11px]"
                       >
                         {item.cluster.clusterId !== null
                           ? `C${item.cluster.clusterId}`
@@ -340,30 +396,72 @@ export function HistoryView() {
                         variant={
                           item.origin === "fastapi_ai" ? "default" : "outline"
                         }
+                        className="text-[11px]"
                       >
                         {item.origin === "fastapi_ai"
                           ? "FastAPI AI"
                           : "Preview Lokal"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        render={<Link href={`/results/${item.id}`} />}
-                        nativeButton={false}
-                      >
-                        <Eye />
-                        Detail
-                      </Button>
+                    <TableCell className="pr-5 text-right">
+                      {isConfirming ? (
+                        <div className="flex items-center justify-end gap-1.5">
+                          <span className="text-[11px] text-destructive font-medium">
+                            Hapus?
+                          </span>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            className="h-7 px-2 text-xs"
+                            onClick={() =>
+                              handleDeleteRecord(item.id, item.filename)
+                            }
+                          >
+                            Ya
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-xs"
+                            onClick={() => setConfirmDeleteId(null)}
+                          >
+                            Batal
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            render={
+                              <Link
+                                href={`/advance/results/${encodeURIComponent(item.id)}`}
+                              />
+                            }
+                            nativeButton={false}
+                            className="transition-transform duration-150 ease-out active:scale-[0.98]"
+                          >
+                            <Eye />
+                            Detail
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Hapus ${item.filename}`}
+                            onClick={() => setConfirmDeleteId(item.id)}
+                          >
+                            <Trash2 className="size-4 text-muted-foreground hover:text-destructive" />
+                          </Button>
+                        </div>
+                      )}
                     </TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </section>
     </div>
   );
 }

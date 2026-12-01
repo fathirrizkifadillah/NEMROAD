@@ -1,12 +1,5 @@
-import type { Metadata } from "next";
-import { ResultsView } from "@/components/results-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Detection Results | NEMROAD",
-  description:
-    "Inspeksi bounding box interaktif, filter confidence, dan profil cluster hasil analisis citra jalan.",
-};
-
-export default function ResultsIndexPage() {
-  return <ResultsView />;
+export default function LegacyResultsRedirectPage() {
+  redirect("/advance/results");
 }

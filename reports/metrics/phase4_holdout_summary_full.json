@@ -1,0 +1,81 @@
+{
+  "project": "NEMROAD",
+  "mode": "v2_water_pothole",
+  "selected_variant": "v2_expB_yolo11s_640",
+  "locked_conf_threshold": 0.3,
+  "confusion_labels": [
+    "D00",
+    "D10",
+    "D20",
+    "D40",
+    "Background"
+  ],
+  "confusion_matrix": [
+    [
+      392,
+      1,
+      3,
+      1,
+      315
+    ],
+    [
+      0,
+      130,
+      1,
+      0,
+      76
+    ],
+    [
+      0,
+      0,
+      198,
+      2,
+      140
+    ],
+    [
+      1,
+      0,
+      3,
+      291,
+      378
+    ],
+    [
+      182,
+      54,
+      94,
+      135,
+      0
+    ]
+  ],
+  "bbox_size_slices": [
+    {
+      "sliceName": "small (<1%)",
+      "detected": 167,
+      "missed": 371,
+      "recall": 0.3104
+    },
+    {
+      "sliceName": "medium (1-5%)",
+      "detected": 345,
+      "missed": 394,
+      "recall": 0.4668
+    },
+    {
+      "sliceName": "large (>5%)",
+      "detected": 511,
+      "missed": 144,
+      "recall": 0.7802
+    }
+  ],
+  "clustering_yolo_test": {
+    "source_tag": "yolo_test_predictions",
+    "n_total_test_images": 1785,
+    "n_images_clustered": 871,
+    "n_no_damage_images": 914,
+    "selected_k": 6,
+    "selected_preprocessing": "raw_standard",
+    "ari_10_seed_mean": 0.9988,
+    "pc1_pct": 24.16,
+    "pc2_pct": 20.42
+  }
+}

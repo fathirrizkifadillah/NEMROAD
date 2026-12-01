@@ -11,11 +11,14 @@ import {
   History,
   LayoutDashboard,
   Network,
+  RefreshCw,
+  Sparkles,
   Wifi,
   WifiOff,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
@@ -39,43 +42,43 @@ import type { BackendHealthStatus } from "@/types/nemroad";
 const NAV_ITEMS = [
   {
     title: "Overview",
-    href: "/",
+    href: "/advance",
     icon: LayoutDashboard,
     subtitle: "Ringkasan sistem & riwayat terkini",
   },
   {
     title: "AI Detection",
-    href: "/detect",
+    href: "/advance/detect",
     icon: Camera,
     subtitle: "Unggah foto atau capture kamera",
   },
   {
     title: "Detection Results",
-    href: "/results",
+    href: "/advance/results",
     icon: FileSearch,
     subtitle: "Inspeksi bounding box & kelas",
   },
   {
     title: "Clustering Analysis",
-    href: "/clustering",
+    href: "/advance/clustering",
     icon: Network,
     subtitle: "Pola kerusakan K-Means & PCA",
   },
   {
     title: "Analytics",
-    href: "/analytics",
+    href: "/advance/analytics",
     icon: BarChart3,
     subtitle: "Metrik evaluasi YOLO & dataset",
   },
   {
     title: "History",
-    href: "/history",
+    href: "/advance/history",
     icon: History,
     subtitle: "Daftar analisis tersimpan",
   },
 ];
 
-function RoadMarkLogo() {
+export function RoadMarkLogo() {
   return (
     <svg
       viewBox="0 0 28 28"
@@ -111,8 +114,8 @@ function SidebarNavLinks({ activePathname }: { activePathname: string | null }) 
       {NAV_ITEMS.map((item) => {
         const isActive =
           activePathname !== null &&
-          (item.href === "/"
-            ? activePathname === "/"
+          (item.href === "/advance"
+            ? activePathname === "/advance"
             : activePathname.startsWith(item.href));
         const Icon = item.icon;
         return (
@@ -141,7 +144,9 @@ function HeaderNavTitle() {
   const pathname = usePathname();
   const activeNav =
     NAV_ITEMS.find((item) =>
-      item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
+      item.href === "/advance"
+        ? pathname === "/advance"
+        : pathname.startsWith(item.href)
     ) ?? NAV_ITEMS[0];
 
   return (
@@ -158,19 +163,43 @@ function HeaderNavTitle() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [health, setHealth] = React.useState<BackendHealthStatus | null>(null);
+  const [checkingHealth, setCheckingHealth] = React.useState(false);
+
+  const runHealthCheck = React.useCallback((signal?: AbortSignal) => {
+    checkBackendHealth(signal).then(setHealth).catch(() => {});
+  }, []);
+
+  const handleManualHealthCheck = async () => {
+    setCheckingHealth(true);
+    try {
+      const next = await checkBackendHealth();
+      setHealth(next);
+    } finally {
+      setCheckingHealth(false);
+    }
+  };
 
   React.useEffect(() => {
     const controller = new AbortController();
-    checkBackendHealth(controller.signal).then(setHealth).catch(() => {});
-    return () => controller.abort();
-  }, []);
+    runHealthCheck(controller.signal);
+
+    const onFocus = () => runHealthCheck(controller.signal);
+    window.addEventListener("focus", onFocus);
+    const interval = window.setInterval(() => runHealthCheck(controller.signal), 12000);
+
+    return () => {
+      controller.abort();
+      window.removeEventListener("focus", onFocus);
+      window.clearInterval(interval);
+    };
+  }, [runHealthCheck]);
 
   return (
     <SidebarProvider>
       <Sidebar collapsible="icon">
         <SidebarHeader className="px-3 py-3.5">
           <Link
-            href="/"
+            href="/advance"
             className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <RoadMarkLogo />
@@ -179,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 NEMROAD
               </span>
               <span className="truncate text-[11px] text-muted-foreground">
-                Road Damage Workbench
+                Advance Workbench
               </span>
             </div>
           </Link>
@@ -204,17 +233,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex flex-col gap-2 rounded-lg border bg-muted/50 p-2.5 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-foreground">AI Engine</span>
-              {health?.connected ? (
-                <Badge variant="secondary" className="gap-1">
-                  <Wifi className="size-3" />
-                  Terhubung
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="gap-1 text-muted-foreground">
-                  <WifiOff className="size-3" />
-                  Preview FE
-                </Badge>
-              )}
+              <div className="flex items-center gap-1">
+                {health?.connected ? (
+                  <Badge variant="secondary" className="gap-1">
+                    <Wifi className="size-3" />
+                    Terhubung
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="gap-1 text-muted-foreground">
+                    <WifiOff className="size-3" />
+                    Preview FE
+                  </Badge>
+                )}
+                <button
+                  type="button"
+                  onClick={handleManualHealthCheck}
+                  title="Cek ulang koneksi FastAPI"
+                  aria-label="Cek ulang koneksi FastAPI"
+                  className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <RefreshCw
+                    className={checkingHealth ? "size-3 animate-spin" : "size-3"}
+                  />
+                </button>
+              </div>
             </div>
             <p className="text-[11px] leading-relaxed text-muted-foreground">
               {health?.connected
@@ -227,7 +269,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <SidebarRail />
       </Sidebar>
 
-      <SidebarInset>
+      <SidebarInset className="min-w-0 overflow-x-clip">
         <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-card/95 px-4 backdrop-blur-sm md:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <SidebarTrigger />
@@ -249,14 +291,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="hidden gap-1.5 font-mono text-[11px] sm:inline-flex">
+            <Badge
+              variant="outline"
+              className="hidden gap-1.5 font-mono text-[11px] md:inline-flex"
+            >
               <Activity className="size-3 text-amber-600" />
               <span>RDD2022 Multi-Country (4 Kelas)</span>
             </Badge>
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href="/" />}
+              nativeButton={false}
+            >
+              <Sparkles className="size-3.5" />
+              Mode Sederhana
+            </Button>
           </div>
         </header>
 
-        <main className="flex-1 p-4 md:p-6">
+        <main className="min-w-0 flex-1 p-4 md:p-6">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
             {children}
           </div>

@@ -58,6 +58,7 @@ import {
 } from "@/components/ui/table";
 import {
   fetchAnalyses,
+  fetchClusteringSummary,
   fetchLiveClusterProfiles,
 } from "@/lib/api/nemroad";
 import {
@@ -65,7 +66,11 @@ import {
   DAMAGE_CLASSES,
   VERIFIED_CLUSTERING_BASELINE,
 } from "@/lib/nemroad-constants";
-import type { AnalysisRecord, ClusterProfileSpec } from "@/types/nemroad";
+import type {
+  AnalysisRecord,
+  ClusterAnalyticsSummary,
+  ClusterProfileSpec,
+} from "@/types/nemroad";
 
 const CLUSTER_COLORS = [
   "#EA580C",
@@ -103,21 +108,32 @@ const scatterChartConfig = {
 } satisfies ChartConfig;
 
 async function fetchClusterSnapshot(signal?: AbortSignal) {
-  const [clusterRes, analysesRes] = await Promise.all([
+  const [summary, clusterRes, analysesRes] = await Promise.all([
+    fetchClusteringSummary(signal),
     fetchLiveClusterProfiles(signal),
     fetchAnalyses(signal),
   ]);
-  return {
-    profiles:
-      clusterRes.fromBackend && clusterRes.profiles.length > 0
+  const liveProfiles =
+    summary && summary.profiles.length > 0
+      ? summary.profiles
+      : clusterRes.fromBackend && clusterRes.profiles.length > 0
         ? clusterRes.profiles
-        : VERIFIED_CLUSTERING_BASELINE.profiles,
-    fromBackend: clusterRes.fromBackend && clusterRes.profiles.length > 0,
+        : VERIFIED_CLUSTERING_BASELINE.profiles;
+  const isLive = Boolean(
+    summary || (clusterRes.fromBackend && clusterRes.profiles.length > 0)
+  );
+  return {
+    summary,
+    profiles: liveProfiles,
+    fromBackend: isLive,
     analyses: analysesRes.items,
   };
 }
 
 export function ClusteringView() {
+  const [summary, setSummary] = React.useState<ClusterAnalyticsSummary | null>(
+    null
+  );
   const [profiles, setProfiles] = React.useState<ClusterProfileSpec[]>(
     VERIFIED_CLUSTERING_BASELINE.profiles
   );
@@ -129,6 +145,7 @@ export function ClusteringView() {
     setRefreshing(true);
     try {
       const snapshot = await fetchClusterSnapshot();
+      setSummary(snapshot.summary);
       setProfiles(snapshot.profiles);
       setFromBackend(snapshot.fromBackend);
       setAnalyses(snapshot.analyses);
@@ -138,16 +155,19 @@ export function ClusteringView() {
   }, []);
 
   React.useEffect(() => {
-    const controller = new AbortController();
-    fetchClusterSnapshot(controller.signal)
+    let cancelled = false;
+    fetchClusterSnapshot()
       .then((snapshot) => {
-        if (controller.signal.aborted) return;
+        if (cancelled) return;
+        setSummary(snapshot.summary);
         setProfiles(snapshot.profiles);
         setFromBackend(snapshot.fromBackend);
         setAnalyses(snapshot.analyses);
       })
       .catch(() => {});
-    return () => controller.abort();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const compositionData = React.useMemo(
@@ -191,27 +211,41 @@ export function ClusteringView() {
   );
 
   const baseline = VERIFIED_CLUSTERING_BASELINE;
+  const activeK = summary?.selectedK ?? baseline.selectedK;
+  const activePrep = summary?.selectedPreprocessing ?? baseline.selectedPreprocessing;
+  const activeStatusNote = summary?.statusNote ?? baseline.statusNote;
+  const activeSil = summary?.silhouetteScore ?? baseline.metrics.silhouetteScore;
+  const activeAri = summary?.ari10SeedMean ?? baseline.metrics.ari10SeedMean;
+  const activeCh = summary?.calinskiHarabasz ?? baseline.metrics.calinskiHarabasz;
+  const activeDb = summary?.daviesBouldin ?? baseline.metrics.daviesBouldin;
+  const activeRawMean = summary?.rawStandardMeanSilK4to6 ?? baseline.ablationComparison.rawStandardMeanSilK4to6;
+  const activeLogMean = summary?.log1pStandardMeanSilK4to6 ?? baseline.ablationComparison.log1pStandardMeanSilK4to6;
+  const activePc1 = summary?.pcaExplainedVariance.pc1Pct ?? baseline.pcaExplainedVariance.pc1Pct;
+  const activePc2 = summary?.pcaExplainedVariance.pc2Pct ?? baseline.pcaExplainedVariance.pc2Pct;
+  const activePcTotal = summary?.pcaExplainedVariance.totalPct ?? baseline.pcaExplainedVariance.totalPct;
+  const activeClusteredCount = summary?.nImagesClustered ?? baseline.nImagesClustered;
+  const referencePcaPoints = summary?.samplePcaPoints ?? [];
 
   return (
     <div className="flex flex-col gap-6">
       {/* Header Band */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-border/80 pb-4 sm:flex-row sm:items-end">
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-balance text-foreground">
               Clustering Analysis
             </h1>
             <Badge variant={fromBackend ? "default" : "secondary"}>
               {fromBackend
-                ? "Cluster Live FastAPI"
-                : "Baseline Terverifikasi (Phase 5)"}
+                ? "Hasil Final Colab (YOLO Test)"
+                : "Baseline Terverifikasi (GT)"}
             </Badge>
-            <Badge variant="outline" className="font-mono">
-              k={baseline.selectedK} · {baseline.selectedPreprocessing}
+            <Badge variant="outline" className="font-mono text-[11px]">
+              k={activeK} · {activePrep}
             </Badge>
           </div>
-          <p className="max-w-3xl text-sm text-muted-foreground">
-            {baseline.statusNote}
+          <p className="max-w-3xl text-sm text-pretty text-muted-foreground">
+            {activeStatusNote}
           </p>
         </div>
 
@@ -220,67 +254,73 @@ export function ClusteringView() {
           size="sm"
           disabled={refreshing}
           onClick={() => loadData()}
+          className="transition-transform duration-150 ease-out active:scale-[0.98]"
         >
           <RefreshCw className={refreshing ? "animate-spin" : ""} />
           Muat Ulang Data
         </Button>
       </div>
 
-      {/* KPI Metrics Strip */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Silhouette Score (k=6)</CardDescription>
-            <CardTitle className="font-mono text-2xl tabular-nums">
-              {baseline.metrics.silhouetteScore.toFixed(4)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Mean k=4..6: {baseline.ablationComparison.rawStandardMeanSilK4to6.toFixed(4)} (tertinggi)
-          </CardContent>
-        </Card>
+      {/* Architectural Hairline KPI Metrics Strip */}
+      <section className="grid grid-cols-1 divide-y rounded-lg border bg-card sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0">
+        <div className="flex flex-col gap-1 px-5 py-4">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            Silhouette Score (k={activeK})
+          </span>
+          <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+            {activeSil.toFixed(4)}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            Mean k=4..6: {activeRawMean.toFixed(4)} (tertinggi)
+          </span>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Stabilitas 10-Seed (ARI)</CardDescription>
-            <CardTitle className="font-mono text-2xl tabular-nums">
-              {baseline.metrics.ari10SeedMean.toFixed(4)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Konvergensi identik across 10 seed acak
-          </CardContent>
-        </Card>
+        <div className="flex flex-col gap-1 px-5 py-4">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            Stabilitas 10-Seed (ARI)
+          </span>
+          <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+            {activeAri.toFixed(4)}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            Konvergensi konsisten across 10 seed acak
+          </span>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Calinski-Harabasz / DB</CardDescription>
-            <CardTitle className="font-mono text-2xl tabular-nums">
-              {baseline.metrics.calinskiHarabasz.toLocaleString("id-ID", {
-                maximumFractionDigits: 2,
-              })}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
+        <div className="flex flex-col gap-1 px-5 py-4">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            Calinski-Harabasz / DB
+          </span>
+          <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+            {activeCh.toLocaleString("id-ID", {
+              maximumFractionDigits: 2,
+            })}
+          </span>
+          <span className="text-xs text-muted-foreground">
             Davies-Bouldin:{" "}
             <span className="font-mono tabular-nums">
-              {baseline.metrics.daviesBouldin.toFixed(4)}
+              {activeDb.toFixed(4)}
             </span>
-          </CardContent>
-        </Card>
+          </span>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Cross-Check DBSCAN (eps=1.6)</CardDescription>
-            <CardTitle className="font-mono text-2xl tabular-nums">
-              {baseline.metrics.dbscanEps16Clusters} Cluster
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Noise {baseline.metrics.dbscanEps16NoisePct}% dari{" "}
-            {baseline.nImagesClustered.toLocaleString("id-ID")} citra
-          </CardContent>
-        </Card>
+        <div className="flex flex-col gap-1 px-5 py-4">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            {summary
+              ? "Cakupan Cluster Holdout Test"
+              : "Cross-Check DBSCAN (eps=1.6)"}
+          </span>
+          <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+            {summary
+              ? `${activeClusteredCount.toLocaleString("id-ID")} Citra`
+              : `${baseline.metrics.dbscanEps16Clusters} Cluster`}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {summary
+              ? `${summary.nNoDamageImages.toLocaleString("id-ID")} citra masuk 'No Damage Detected'`
+              : `Noise ${baseline.metrics.dbscanEps16NoisePct}% dari ${baseline.nImagesClustered.toLocaleString("id-ID")} citra`}
+          </span>
+        </div>
       </section>
 
       {/* Main Charts Row */}
@@ -293,7 +333,7 @@ export function ClusteringView() {
               Proporsi Kelas Kerusakan per Cluster (%)
             </CardTitle>
             <CardDescription>
-              Komposisi empiris 4 kelas kerusakan pada 6 cluster K-Means (5.555 citra official-only multi-country).
+              Komposisi empiris 4 kelas kerusakan pada 6 cluster K-Means ({activeClusteredCount.toLocaleString("id-ID")} citra).
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -361,21 +401,17 @@ export function ClusteringView() {
             </CardTitle>
             <CardDescription>
               Explained variance: PC1{" "}
-              <span className="font-mono tabular-nums">
-                {baseline.pcaExplainedVariance.pc1Pct}%
-              </span>{" "}
+              <span className="font-mono tabular-nums">{activePc1}%</span>{" "}
               + PC2{" "}
-              <span className="font-mono tabular-nums">
-                {baseline.pcaExplainedVariance.pc2Pct}%
-              </span>{" "}
+              <span className="font-mono tabular-nums">{activePc2}%</span>{" "}
               = Total{" "}
               <span className="font-mono font-medium text-foreground tabular-nums">
-                {baseline.pcaExplainedVariance.totalPct}%
+                {activePcTotal}%
               </span>
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            {pcaSessionPoints.length > 0 ? (
+            {referencePcaPoints.length > 0 || pcaSessionPoints.length > 0 ? (
               <ChartContainer
                 config={scatterChartConfig}
                 className="h-[230px] w-full"
@@ -398,25 +434,50 @@ export function ClusteringView() {
                     tickLine={false}
                     fontSize={12}
                   />
-                  <ZAxis type="number" dataKey="detections" range={[60, 180]} />
+                  <ZAxis
+                    type="number"
+                    dataKey={pcaSessionPoints.length > 0 ? "detections" : "totalObjects"}
+                    range={[28, 120]}
+                  />
                   <ChartTooltip
                     cursor={{ strokeDasharray: "3 3" }}
                     content={<ChartTooltipContent hideLabel />}
                   />
-                  <Scatter
-                    name="Inferensi Sesi"
-                    data={pcaSessionPoints}
-                    fill="#D97706"
-                  >
-                    {pcaSessionPoints.map((pt) => (
-                      <Cell
-                        key={pt.id}
-                        fill={
-                          CLUSTER_COLORS[pt.clusterId % CLUSTER_COLORS.length]
-                        }
-                      />
-                    ))}
-                  </Scatter>
+                  {referencePcaPoints.length > 0 && (
+                    <Scatter
+                      name="Sampel Test Colab"
+                      data={referencePcaPoints}
+                      fill="#64748B"
+                      fillOpacity={0.55}
+                    >
+                      {referencePcaPoints.map((pt) => (
+                        <Cell
+                          key={pt.filename}
+                          fill={
+                            CLUSTER_COLORS[pt.clusterId % CLUSTER_COLORS.length]
+                          }
+                        />
+                      ))}
+                    </Scatter>
+                  )}
+                  {pcaSessionPoints.length > 0 && (
+                    <Scatter
+                      name="Inferensi Anda"
+                      data={pcaSessionPoints}
+                      fill="#141A24"
+                    >
+                      {pcaSessionPoints.map((pt) => (
+                        <Cell
+                          key={pt.id}
+                          fill={
+                            CLUSTER_COLORS[pt.clusterId % CLUSTER_COLORS.length]
+                          }
+                          stroke="#141A24"
+                          strokeWidth={1.5}
+                        />
+                      ))}
+                    </Scatter>
+                  )}
                 </ScatterChart>
               </ChartContainer>
             ) : (
@@ -435,7 +496,7 @@ export function ClusteringView() {
                   <Button
                     size="sm"
                     variant="outline"
-                    render={<Link href="/detect" />}
+                    render={<Link href="/advance/detect" />}
                     nativeButton={false}
                   >
                     Buka Halaman Deteksi
@@ -474,7 +535,7 @@ export function ClusteringView() {
               <span className="font-mono text-sm font-semibold">
                 raw_standard (Terpilih)
               </span>
-              <Badge>Mean Silhouette: {baseline.ablationComparison.rawStandardMeanSilK4to6.toFixed(4)}</Badge>
+              <Badge>Mean Silhouette: {activeRawMean.toFixed(4)}</Badge>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
               Mempertahankan kontras besar antar fitur (jumlah objek, luas relatif, rasio aspek, dan proporsi kelas), menghasilkan separasi lebih tajam untuk k=4..6.
@@ -487,7 +548,7 @@ export function ClusteringView() {
                 log1p_standard (Pembanding)
               </span>
               <Badge variant="outline" className="font-mono tabular-nums">
-                Mean Silhouette: {baseline.ablationComparison.log1pStandardMeanSilK4to6.toFixed(4)}
+                Mean Silhouette: {activeLogMean.toFixed(4)}
               </Badge>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
@@ -508,7 +569,8 @@ export function ClusteringView() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
+          <div className="overflow-x-auto">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[100px]">Cluster</TableHead>
@@ -536,7 +598,7 @@ export function ClusteringView() {
                         C{p.clusterId}
                       </div>
                     </TableCell>
-                    <TableCell className="max-w-[300px] text-sm">
+                    <TableCell className="min-w-[220px] max-w-[300px] whitespace-normal text-sm leading-snug">
                       {p.empiricalProfile}
                     </TableCell>
                     <TableCell className="text-right font-mono tabular-nums">
@@ -565,6 +627,7 @@ export function ClusteringView() {
               })}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
 

@@ -1,10 +1,10 @@
 {
   "project": "NEMROAD",
-  "mode": "full",
+  "mode": "v2_water_pothole",
   "weights": "best.pt",
   "onnx": "best.onnx",
   "imgsz": 640,
-  "conf_threshold": 0.25,
+  "conf_threshold": 0.3,
   "iou_threshold": 0.5,
   "class_names": {
     "0": "D00",

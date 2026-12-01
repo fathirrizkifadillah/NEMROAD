@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { OverviewView } from "@/components/overview-view";
+import { SimpleRoadCheck } from "@/components/simple-road-check";
 
 export const metadata: Metadata = {
-  title: "Overview | NEMROAD",
+  title: "NEMROAD — Cek Kondisi Jalan AI",
   description:
-    "Ringkasan operasional deteksi dan analisis kerusakan jalan berbasis AI pada platform NEMROAD.",
+    "Unggah foto atau potret jalan lewat kamera untuk mendeteksi lubang dan retakan jalan secara cepat dan mudah.",
 };
 
 export default function HomePage() {
-  return <OverviewView />;
+  return <SimpleRoadCheck />;
 }

@@ -15,17 +15,8 @@ import {
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Slider } from "@/components/ui/slider";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/api/client";
@@ -80,6 +71,7 @@ export function DetectionWorkbench() {
   const [staged, setStaged] = React.useState<StagedImage | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
   const [isAnalyzing, setIsAnalyzing] = React.useState(false);
+  const [confThreshold, setConfThreshold] = React.useState(0.25);
   const [apiError, setApiError] = React.useState<string | null>(null);
   const [backendOfflinePrompt, setBackendOfflinePrompt] = React.useState(false);
   const [health, setHealth] = React.useState<BackendHealthStatus | null>(null);
@@ -98,10 +90,18 @@ export function DetectionWorkbench() {
 
   React.useEffect(() => {
     const controller = new AbortController();
-    checkBackendHealth(controller.signal).then(setHealth).catch(() => {});
+    const runHealth = () => {
+      checkBackendHealth(controller.signal).then(setHealth).catch(() => {});
+    };
+    runHealth();
+    const onFocus = () => runHealth();
+    window.addEventListener("focus", onFocus);
+    const interval = window.setInterval(runHealth, 12000);
     return () => {
       controller.abort();
       requestAbortRef.current?.abort();
+      window.removeEventListener("focus", onFocus);
+      window.clearInterval(interval);
     };
   }, []);
 
@@ -237,11 +237,12 @@ export function DetectionWorkbench() {
       const result = await detectRoadDamage(
         staged.file,
         staged.source,
-        controller.signal
+        controller.signal,
+        confThreshold
       );
       saveLocalSessionAnalysis(result);
       toast.success("Analisis kerusakan jalan selesai.");
-      router.push(`/results/${encodeURIComponent(result.id)}`);
+      router.push(`/advance/results/${encodeURIComponent(result.id)}`);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       if (err instanceof ApiError && err.status === 0) {
@@ -288,21 +289,23 @@ export function DetectionWorkbench() {
     };
     saveLocalSessionAnalysis(previewRecord);
     toast("Membuka halaman inspeksi dalam Mode Preview UI (tanpa prediksi palsu).");
-    router.push(`/results/${encodeURIComponent(previewId)}`);
+    router.push(`/advance/results/${encodeURIComponent(previewId)}`);
   };
 
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Dominant Inspection Input Canvas (7 cols) */}
-        <Card className="lg:col-span-7">
-          <CardHeader>
-            <CardTitle>Input Gambar Jalan</CardTitle>
-            <CardDescription>
-              Pilih unggah foto dari perangkat atau ambil foto langsung menggunakan kamera. Video tidak didukung pada cakupan saat ini.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
+        <section className="flex flex-col overflow-hidden rounded-lg border bg-card lg:col-span-7">
+          <header className="border-b px-5 py-4">
+            <h2 className="font-heading text-sm font-semibold text-foreground">
+              Input Gambar Jalan
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Unggah foto dari perangkat atau ambil foto langsung lewat kamera. Video tidak didukung pada cakupan saat ini.
+            </p>
+          </header>
+          <div className="flex flex-1 flex-col gap-4 p-5">
             <Tabs
               value={activeTab}
               onValueChange={(v) => {
@@ -511,119 +514,170 @@ export function DetectionWorkbench() {
                 )}
               </TabsContent>
             </Tabs>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
         {/* Right Inspection Spec & Execution Panel (5 cols) */}
-        <Card className="flex flex-col justify-between lg:col-span-5">
-          <CardHeader>
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle>Parameter Inspeksi</CardTitle>
-              <Badge variant={health?.connected ? "secondary" : "outline"}>
-                {health?.connected ? "FastAPI Online" : "Menunggu Backend"}
-              </Badge>
-            </div>
-            <CardDescription>
-              Kedua jalur input (upload dan kamera) diproses oleh pipeline YOLO + K-Means yang sama.
-            </CardDescription>
-          </CardHeader>
+        <section className="flex flex-col justify-between overflow-hidden rounded-lg border bg-card divide-y lg:col-span-5">
+          <div className="flex flex-col divide-y">
+            {/* Header */}
+            <header className="px-5 py-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-heading text-sm font-semibold text-foreground">
+                  Parameter Inspeksi
+                </h2>
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+                  <span
+                    className={`size-1.5 rounded-full ${
+                      health?.connected ? "bg-emerald-600" : "bg-amber-600"
+                    }`}
+                  />
+                  {health?.connected ? "FastAPI Online" : "Menunggu Backend"}
+                </span>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                Upload dan kamera diproses oleh pipeline ONNX + K-Means yang sama.
+              </p>
+            </header>
 
-          <CardContent className="flex flex-col gap-4">
-            {/* Staged Image Metadata */}
-            <div className="flex flex-col gap-2 rounded-lg border bg-muted/35 p-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Status Input</span>
+            {/* Staged Image Spec Band */}
+            <div className="flex flex-col">
+              <div className="flex items-center justify-between bg-muted/25 px-5 py-2.5 text-xs">
+                <span className="font-medium text-muted-foreground">
+                  Status Input
+                </span>
                 {staged ? (
-                  <span className="inline-flex items-center gap-1 font-medium text-foreground">
-                    <CheckCircle2 className="size-3.5 text-teal-600" />
+                  <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                    <CheckCircle2 className="size-3.5 text-emerald-600" />
                     Siap dianalisis
                   </span>
                 ) : (
                   <span className="text-muted-foreground">Belum ada foto</span>
                 )}
               </div>
-              <Separator />
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <span className="text-muted-foreground">Sumber</span>
-                  <p className="font-mono font-medium">
-                    {staged ? (staged.source === "camera" ? "Kamera" : "Upload") : "—"}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Resolusi</span>
-                  <p className="font-mono font-medium tabular-nums">
-                    {staged ? `${staged.width} × ${staged.height} px` : "—"}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Ukuran File</span>
-                  <p className="font-mono font-medium tabular-nums">
+
+              <div className="grid grid-cols-2 divide-x divide-y border-t text-xs">
+                <div className="px-5 py-3">
+                  <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                    Sumber
+                  </span>
+                  <p className="mt-0.5 font-mono font-semibold text-foreground">
                     {staged
-                      ? `${(staged.file.size / 1024).toFixed(1)} KB`
+                      ? staged.source === "camera"
+                        ? "Kamera"
+                        : "Upload"
                       : "—"}
                   </p>
                 </div>
-                <div>
-                  <span className="text-muted-foreground">Target Kelas</span>
-                  <p className="font-mono font-medium">4 Kelas Resmi</p>
+                <div className="px-5 py-3">
+                  <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                    Resolusi
+                  </span>
+                  <p className="mt-0.5 font-mono font-semibold tabular-nums text-foreground">
+                    {staged ? `${staged.width} × ${staged.height} px` : "—"}
+                  </p>
+                </div>
+                <div className="px-5 py-3">
+                  <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                    Ukuran File
+                  </span>
+                  <p className="mt-0.5 font-mono font-semibold tabular-nums text-foreground">
+                    {staged ? `${(staged.file.size / 1024).toFixed(1)} KB` : "—"}
+                  </p>
+                </div>
+                <div className="px-5 py-3">
+                  <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                    Target Kelas
+                  </span>
+                  <p className="mt-0.5 font-mono font-semibold text-foreground">
+                    4 Kelas Resmi
+                  </p>
                 </div>
               </div>
             </div>
 
-            {/* Target Classes Reference */}
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-medium text-muted-foreground">
+            {/* Target Classes Inline Strip */}
+            <div className="px-5 py-4">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                 Kategori yang Dideteksi
               </span>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2">
                 {DAMAGE_CLASS_LIST.map((cls) => (
                   <div
                     key={cls.code}
-                    className="flex items-center gap-2 rounded-md border px-2.5 py-2 text-xs"
+                    className="flex items-center gap-2 text-xs"
                   >
                     <span
-                      className="size-2.5 shrink-0 rounded-full"
+                      className="size-2 shrink-0 rounded-full"
                       style={{ backgroundColor: cls.colorHex }}
                     />
-                    <div className="min-w-0">
-                      <p className="font-mono font-semibold">{cls.code}</p>
-                      <p className="truncate text-[11px] text-muted-foreground">
-                        {cls.shortLabel}
-                      </p>
-                    </div>
+                    <span className="font-mono font-semibold text-foreground">
+                      {cls.code}
+                    </span>
+                    <span className="truncate text-muted-foreground">
+                      {cls.shortLabel}
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
 
-            {apiError && (
-              <Alert>
-                <AlertCircle className="size-4" />
-                <AlertTitle>Koneksi AI Engine Belum Tersedia</AlertTitle>
-                <AlertDescription className="flex flex-col gap-2">
-                  <span>{apiError}</span>
-                  {backendOfflinePrompt && staged && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleOpenUiInspectionPreview}
-                    >
-                      Buka Halaman Hasil (Mode Preview UI)
-                    </Button>
-                  )}
-                </AlertDescription>
-              </Alert>
-            )}
-          </CardContent>
+            {/* Confidence Threshold Control */}
+            <div className="flex flex-col gap-2.5 px-5 py-4">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-foreground">
+                  Confidence Threshold YOLO
+                </span>
+                <span className="rounded border bg-muted/40 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-foreground">
+                  {confThreshold.toFixed(2)}
+                  {confThreshold === 0.25 ? " · Default" : ""}
+                </span>
+              </div>
+              <Slider
+                min={10}
+                max={65}
+                step={5}
+                value={[Math.round(confThreshold * 100)]}
+                onValueChange={(val) => {
+                  const pct = Array.isArray(val) ? val[0] : val;
+                  setConfThreshold(Number((pct / 100).toFixed(2)));
+                }}
+              />
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                Default <span className="font-mono">0.25</span> optimal untuk menangkap lubang berair &amp; retakan. Naikkan ke <span className="font-mono">0.40+</span> bila ingin menekan false positive di jalan mulus.
+              </p>
+            </div>
 
-          <CardFooter className="flex flex-col items-stretch gap-3 border-t pt-4">
+            {apiError && (
+              <div className="px-5 py-3">
+                <Alert>
+                  <AlertCircle className="size-4" />
+                  <AlertTitle>Koneksi AI Engine Belum Tersedia</AlertTitle>
+                  <AlertDescription className="flex flex-col gap-2">
+                    <span>{apiError}</span>
+                    {backendOfflinePrompt && staged && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleOpenUiInspectionPreview}
+                      >
+                        Buka Halaman Hasil (Mode Preview UI)
+                      </Button>
+                    )}
+                  </AlertDescription>
+                </Alert>
+              </div>
+            )}
+          </div>
+
+          <footer className="flex flex-col items-stretch gap-3 bg-muted/20 px-5 py-4">
             <Button
               type="button"
               size="lg"
               disabled={!staged || isAnalyzing}
               onClick={handleRunAnalysis}
+              className="transition-transform duration-150 ease-out active:scale-[0.98]"
             >
               {isAnalyzing ? (
                 <>
@@ -640,8 +694,8 @@ export function DetectionWorkbench() {
             <p className="text-[11px] leading-relaxed text-muted-foreground">
               {SYSTEM_DISCLAIMER}
             </p>
-          </CardFooter>
-        </Card>
+          </footer>
+        </section>
       </div>
     </div>
   );

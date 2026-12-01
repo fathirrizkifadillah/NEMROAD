@@ -57,6 +57,38 @@ export interface ClusterProfileSpec {
   propD10: number;
   propD20: number;
   propD40: number;
+  meanConfidence?: number | null;
+}
+
+export interface ClusterPcaPoint {
+  filename: string;
+  clusterId: number;
+  pc1: number;
+  pc2: number;
+  totalObjects: number;
+}
+
+export interface ClusterAnalyticsSummary {
+  sourceTag: string;
+  statusNote: string;
+  nImagesClustered: number;
+  nTotalTestImages: number;
+  nNoDamageImages: number;
+  selectedPreprocessing: string;
+  rawStandardMeanSilK4to6: number;
+  log1pStandardMeanSilK4to6: number;
+  selectedK: number;
+  silhouetteScore: number;
+  calinskiHarabasz: number;
+  daviesBouldin: number;
+  ari10SeedMean: number;
+  pcaExplainedVariance: {
+    pc1Pct: number;
+    pc2Pct: number;
+    totalPct: number;
+  };
+  profiles: ClusterProfileSpec[];
+  samplePcaPoints: ClusterPcaPoint[];
 }
 
 export interface ModelEvaluationSummary {
@@ -89,6 +121,32 @@ export interface ModelEvaluationSummary {
   }>;
   confusionMatrix: number[][] | null;
   confusionLabels: string[];
+  onnxLatencyMs?: number | null;
+  variantComparison?: Array<{
+    variant: string;
+    weights: string;
+    imgsz: number;
+    valPrecision: number;
+    valRecall: number;
+    valMap50: number;
+    valMap50_95: number;
+    cpuPytorchMs: number;
+    cpuOnnxMs: number;
+    selected: boolean;
+  }>;
+  valThresholdSweep?: Array<{
+    conf: number;
+    precision: number;
+    recall: number;
+    f1: number;
+    negFpRate: number;
+  }>;
+  bboxSizeSlices?: Array<{
+    sliceName: string;
+    detected: number;
+    missed: number;
+    recall: number;
+  }>;
 }
 
 export interface BackendHealthStatus {
@@ -96,6 +154,7 @@ export interface BackendHealthStatus {
   apiUrl: string;
   modelLoaded: boolean;
   clusteringLoaded: boolean;
+  databaseDialect?: string;
   checkedAt: string;
   detail: string;
 }

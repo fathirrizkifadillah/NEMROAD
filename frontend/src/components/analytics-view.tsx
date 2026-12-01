@@ -2,14 +2,25 @@
 
 import * as React from "react";
 import {
+  Activity,
   BarChart3,
   Clock,
+  Cpu,
   Database,
   FileCheck2,
   FlaskConical,
   Grid2x2,
+  SlidersHorizontal,
 } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -70,6 +81,25 @@ const datasetChartConfig = {
   },
 } satisfies ChartConfig;
 
+const sweepChartConfig = {
+  precision: {
+    label: "Precision",
+    color: "#2563EB",
+  },
+  recall: {
+    label: "Recall",
+    color: "#EA580C",
+  },
+  f1: {
+    label: "F1-Score",
+    color: "#0D9488",
+  },
+  negFpRate: {
+    label: "Neg FP Rate",
+    color: "#DC2626",
+  },
+} satisfies ChartConfig;
+
 const EXPERIMENT_SPECS = [
   {
     code: "Exp A",
@@ -119,11 +149,11 @@ export function AnalyticsView() {
   return (
     <div className="flex flex-col gap-6">
       {/* Header Band */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-border/80 pb-4 sm:flex-row sm:items-end">
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">
-              Analytics & Audit Dataset
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-balance text-foreground">
+              Analytics &amp; Audit Dataset
             </h1>
             <Badge variant={isReady ? "default" : "secondary"}>
               {isReady
@@ -131,8 +161,8 @@ export function AnalyticsView() {
                 : "Menunggu Artefak Colab / FastAPI"}
             </Badge>
           </div>
-          <p className="max-w-3xl text-sm text-muted-foreground">
-            Transparansi performa deteksi objek YOLO11 serta audit lengkap dataset multi-country RDD2022 yang dipakai pada Phase 1–5.
+          <p className="max-w-3xl text-sm text-pretty text-muted-foreground">
+            Transparansi performa deteksi objek YOLO11 serta audit lengkap dataset multi-country RDD2022.
           </p>
         </div>
       </div>
@@ -249,66 +279,80 @@ export function AnalyticsView() {
             </>
           ) : (
             <>
-              {/* Live Evaluation Metrics when FastAPI + Colab artifacts are ready */}
-              <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>mAP@50</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
-                      {(evaluation.overall.mAP50 * 100).toFixed(2)}%
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-xs text-muted-foreground">
-                    {evaluation.modelName} @ {evaluation.imgsz}px
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>mAP@50-95</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
-                      {(evaluation.overall.mAP50_95 * 100).toFixed(2)}%
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-xs text-muted-foreground">
+              {/* Live Evaluation Metrics Hairline Band */}
+              <section className="grid grid-cols-1 divide-y rounded-lg border bg-card sm:grid-cols-2 sm:divide-x lg:grid-cols-5 lg:divide-y-0">
+                <div className="flex flex-col gap-1 px-5 py-4">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    mAP@50
+                  </span>
+                  <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                    {(evaluation.overall.mAP50 * 100).toFixed(2)}%
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {evaluation.onnxLatencyMs !== null &&
+                    evaluation.onnxLatencyMs !== undefined ? (
+                      <span className="inline-flex items-center gap-1 font-mono">
+                        <Cpu className="size-3" />
+                        {evaluation.onnxLatencyMs.toFixed(1)} ms CPU ONNX
+                      </span>
+                    ) : (
+                      <span>
+                        {evaluation.modelName} @ {evaluation.imgsz}px
+                      </span>
+                    )}
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-1 px-5 py-4">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    mAP@50-95
+                  </span>
+                  <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                    {(evaluation.overall.mAP50_95 * 100).toFixed(2)}%
+                  </span>
+                  <span className="text-xs text-muted-foreground">
                     IoU 0.50–0.95
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Precision</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
-                      {(evaluation.overall.precision * 100).toFixed(2)}%
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-xs text-muted-foreground">
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-1 px-5 py-4">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Precision
+                  </span>
+                  <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                    {(evaluation.overall.precision * 100).toFixed(2)}%
+                  </span>
+                  <span className="text-xs text-muted-foreground">
                     Conf threshold{" "}
                     {evaluation.lockedConfThreshold !== null
                       ? evaluation.lockedConfThreshold.toFixed(2)
                       : "default"}
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Recall</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
-                      {(evaluation.overall.recall * 100).toFixed(2)}%
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-xs text-muted-foreground">
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-1 px-5 py-4">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Recall
+                  </span>
+                  <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                    {(evaluation.overall.recall * 100).toFixed(2)}%
+                  </span>
+                  <span className="text-xs text-muted-foreground">
                     Holdout test evaluation
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>F1-Score</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
-                      {(evaluation.overall.f1Score * 100).toFixed(2)}%
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-xs text-muted-foreground">
-                    Keseimbangan P & R
-                  </CardContent>
-                </Card>
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-1 px-5 py-4">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    F1-Score
+                  </span>
+                  <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                    {(evaluation.overall.f1Score * 100).toFixed(2)}%
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    Keseimbangan P &amp; R
+                  </span>
+                </div>
               </section>
 
               <div className="grid gap-6 lg:grid-cols-12">
@@ -400,67 +444,325 @@ export function AnalyticsView() {
                   </CardContent>
                 </Card>
               </div>
+
+              {/* Confusion Matrix + Validation Threshold Sweep */}
+              <div className="grid gap-6 lg:grid-cols-12">
+                {evaluation.confusionMatrix && (
+                  <Card className="lg:col-span-6">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2 text-base">
+                        <Grid2x2 className="size-4 text-muted-foreground" />
+                        Confusion Matrix (5×5 Holdout Test)
+                      </CardTitle>
+                      <CardDescription>
+                        Baris = Ground Truth, Kolom = Prediksi YOLO (conf ≥{" "}
+                        {evaluation.lockedConfThreshold?.toFixed(2) ?? "0.25"}).
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="overflow-x-auto">
+                        <table className="w-full border-collapse text-center font-mono text-xs tabular-nums">
+                          <thead>
+                            <tr>
+                              <th className="p-2 text-left text-muted-foreground">
+                                GT \ Pred
+                              </th>
+                              {evaluation.confusionLabels.map((lbl) => (
+                                <th
+                                  key={lbl}
+                                  className="p-2 font-semibold text-foreground"
+                                >
+                                  {lbl}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {evaluation.confusionMatrix.map((row, rIdx) => {
+                              const rowMax = Math.max(...row, 1);
+                              return (
+                                <tr key={evaluation.confusionLabels[rIdx] ?? rIdx}>
+                                  <td className="p-2 text-left font-semibold text-foreground">
+                                    {evaluation.confusionLabels[rIdx]}
+                                  </td>
+                                  {row.map((val, cIdx) => {
+                                    const isDiag =
+                                      rIdx === cIdx && rIdx < row.length - 1;
+                                    const intensity = Math.min(
+                                      0.85,
+                                      0.06 + (val / rowMax) * 0.55
+                                    );
+                                    const bgStyle =
+                                      val === 0
+                                        ? "transparent"
+                                        : isDiag
+                                          ? `rgba(13, 148, 136, ${intensity.toFixed(2)})`
+                                          : `rgba(217, 119, 6, ${(intensity * 0.65).toFixed(2)})`;
+                                    return (
+                                      <td
+                                        key={cIdx}
+                                        className="border border-border p-2 font-medium"
+                                        style={{ backgroundColor: bgStyle }}
+                                      >
+                                        {val}
+                                      </td>
+                                    );
+                                  })}
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {evaluation.valThresholdSweep &&
+                  evaluation.valThresholdSweep.length > 0 && (() => {
+                    const peak = evaluation.valThresholdSweep.reduce((best, cur) =>
+                      cur.f1 > best.f1 ? cur : best
+                    );
+                    return (
+                    <Card className="lg:col-span-6">
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-base">
+                          <SlidersHorizontal className="size-4 text-muted-foreground" />
+                          Calibration Sweep (Validation Set)
+                        </CardTitle>
+                        <CardDescription>
+                          Titik kunci conf={peak.conf.toFixed(2)} memaksimalkan F1 Validasi ({peak.f1.toFixed(4)}); ambang lebih tinggi menekan Neg FP Rate.
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <ChartContainer
+                          config={sweepChartConfig}
+                          className="h-[250px] w-full"
+                        >
+                          <LineChart
+                            data={evaluation.valThresholdSweep}
+                            margin={{ top: 8, right: 12, left: -12, bottom: 4 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis
+                              dataKey="conf"
+                              tickLine={false}
+                              fontSize={12}
+                            />
+                            <YAxis
+                              tickLine={false}
+                              fontSize={12}
+                              domain={[0, 1]}
+                            />
+                            <ChartTooltip content={<ChartTooltipContent />} />
+                            <ChartLegend content={<ChartLegendContent />} />
+                            <Line
+                              type="monotone"
+                              dataKey="precision"
+                              stroke="var(--color-precision)"
+                              strokeWidth={2}
+                              dot={{ r: 2.5 }}
+                            />
+                            <Line
+                              type="monotone"
+                              dataKey="recall"
+                              stroke="var(--color-recall)"
+                              strokeWidth={2}
+                              dot={{ r: 2.5 }}
+                            />
+                            <Line
+                              type="monotone"
+                              dataKey="f1"
+                              stroke="var(--color-f1)"
+                              strokeWidth={2.5}
+                              dot={{ r: 3 }}
+                            />
+                            <Line
+                              type="monotone"
+                              dataKey="negFpRate"
+                              stroke="var(--color-negFpRate)"
+                              strokeWidth={1.75}
+                              strokeDasharray="4 3"
+                              dot={false}
+                            />
+                          </LineChart>
+                        </ChartContainer>
+                      </CardContent>
+                    </Card>
+                    );
+                  })()}
+              </div>
+
+              {/* Variant Ablation & BBox Size Slices */}
+              <div className="grid gap-6 lg:grid-cols-12">
+                {evaluation.variantComparison &&
+                  evaluation.variantComparison.length > 0 && (() => {
+                    const winner =
+                      evaluation.variantComparison.find((v) => v.selected) ??
+                      evaluation.variantComparison[0];
+                    return (
+                    <Card className="lg:col-span-7">
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-base">
+                          <Activity className="size-4 text-muted-foreground" />
+                          Perbandingan Eksperimen Model (Exp A vs Exp B)
+                        </CardTitle>
+                        <CardDescription>
+                          {winner.variant} terpilih dengan Val mAP@50{" "}
+                          {(winner.valMap50 * 100).toFixed(2)}% (CPU ONNX{" "}
+                          {winner.cpuOnnxMs.toFixed(1)} ms).
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Varian</TableHead>
+                              <TableHead className="text-right">ImgSz</TableHead>
+                              <TableHead className="text-right">Val P</TableHead>
+                              <TableHead className="text-right">Val R</TableHead>
+                              <TableHead className="text-right">Val mAP@50</TableHead>
+                              <TableHead className="text-right">CPU ONNX</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {evaluation.variantComparison.map((v) => (
+                              <TableRow key={v.variant}>
+                                <TableCell className="font-mono text-xs">
+                                  <div className="flex items-center gap-2">
+                                    <span>{v.variant}</span>
+                                    {v.selected && <Badge>Terpilih</Badge>}
+                                  </div>
+                                </TableCell>
+                                <TableCell className="text-right font-mono tabular-nums">
+                                  {v.imgsz}
+                                </TableCell>
+                                <TableCell className="text-right font-mono tabular-nums">
+                                  {(v.valPrecision * 100).toFixed(2)}%
+                                </TableCell>
+                                <TableCell className="text-right font-mono tabular-nums">
+                                  {(v.valRecall * 100).toFixed(2)}%
+                                </TableCell>
+                                <TableCell className="text-right font-mono font-semibold tabular-nums">
+                                  {(v.valMap50 * 100).toFixed(2)}%
+                                </TableCell>
+                                <TableCell className="text-right font-mono tabular-nums">
+                                  {v.cpuOnnxMs.toFixed(1)} ms
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </CardContent>
+                    </Card>
+                    );
+                  })()}
+
+                {evaluation.bboxSizeSlices &&
+                  evaluation.bboxSizeSlices.length > 0 && (
+                    <Card className="lg:col-span-5">
+                      <CardHeader>
+                        <CardTitle className="text-base">
+                          Recall Berdasarkan Ukuran Bounding Box
+                        </CardTitle>
+                        <CardDescription>
+                          Error analysis holdout test menunjukkan penurunan recall pada objek retak kecil (&lt;1%).
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Ukuran Area</TableHead>
+                              <TableHead className="text-right">Deteksi</TableHead>
+                              <TableHead className="text-right">Missed</TableHead>
+                              <TableHead className="text-right">Recall</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {evaluation.bboxSizeSlices.map((s) => (
+                              <TableRow key={s.sliceName}>
+                                <TableCell className="font-mono text-xs font-medium">
+                                  {s.sliceName}
+                                </TableCell>
+                                <TableCell className="text-right font-mono tabular-nums">
+                                  {s.detected}
+                                </TableCell>
+                                <TableCell className="text-right font-mono tabular-nums">
+                                  {s.missed}
+                                </TableCell>
+                                <TableCell className="text-right font-mono font-semibold tabular-nums">
+                                  {(s.recall * 100).toFixed(2)}%
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </CardContent>
+                    </Card>
+                  )}
+              </div>
             </>
           )}
         </TabsContent>
 
         {/* Tab 2: Dataset & Preparation */}
         <TabsContent value="dataset" className="flex flex-col gap-6">
-          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Dataset Mentah (3 Subset)</CardDescription>
-                <CardTitle className="font-mono text-2xl tabular-nums">
-                  {VERIFIED_DATASET_FACTS.rawTotalImages.toLocaleString("id-ID")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-muted-foreground">
+          <section className="grid grid-cols-1 divide-y rounded-lg border bg-card sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0">
+            <div className="flex flex-col gap-1 px-5 py-4">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Dataset Mentah (3 Subset)
+              </span>
+              <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                {VERIFIED_DATASET_FACTS.rawTotalImages.toLocaleString("id-ID")}
+              </span>
+              <span className="text-xs text-muted-foreground">
                 India + China_MotorBike + Czech
-              </CardContent>
-            </Card>
+              </span>
+            </div>
 
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Karantina Label Non-Resmi</CardDescription>
-                <CardTitle className="font-mono text-2xl tabular-nums">
-                  {VERIFIED_DATASET_FACTS.quarantinedImages.toLocaleString(
-                    "id-ID"
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-muted-foreground">
-                Mengandung kelas non-4 resmi (D43/D44/Repair/dll)
-              </CardContent>
-            </Card>
+            <div className="flex flex-col gap-1 px-5 py-4">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Karantina Label Non-Resmi
+              </span>
+              <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                {VERIFIED_DATASET_FACTS.quarantinedImages.toLocaleString(
+                  "id-ID"
+                )}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                Kelas non-4 resmi (D43/D44/Repair/dll)
+              </span>
+            </div>
 
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Dataset Aktif YOLO</CardDescription>
-                <CardTitle className="font-mono text-2xl tabular-nums">
-                  {VERIFIED_DATASET_FACTS.activeYoloImages.toLocaleString(
-                    "id-ID"
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-muted-foreground">
+            <div className="flex flex-col gap-1 px-5 py-4">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Dataset Aktif YOLO
+              </span>
+              <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                {VERIFIED_DATASET_FACTS.activeYoloImages.toLocaleString(
+                  "id-ID"
+                )}
+              </span>
+              <span className="text-xs text-muted-foreground">
                 {VERIFIED_DATASET_FACTS.activeOfficialBoxes.toLocaleString(
                   "id-ID"
                 )}{" "}
                 kotak tervalidasi 100%
-              </CardContent>
-            </Card>
+              </span>
+            </div>
 
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Penguatan Kelas D10</CardDescription>
-                <CardTitle className="font-mono text-2xl tabular-nums">
-                  {VERIFIED_DATASET_FACTS.d10Multiplier}×
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-muted-foreground">
+            <div className="flex flex-col gap-1 px-5 py-4">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Penguatan Kelas D10
+              </span>
+              <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                {VERIFIED_DATASET_FACTS.d10Multiplier}×
+              </span>
+              <span className="text-xs text-muted-foreground">
                 Dari 63 (India) menjadi 1.396 kotak D10
-              </CardContent>
-            </Card>
+              </span>
+            </div>
           </section>
 
           <Card>
